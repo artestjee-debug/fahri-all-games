@@ -60,3 +60,37 @@ if(id==='blocks'){a.innerHTML='<p>Ketuk kotak untuk mengganti jenis blok dan mem
 }
 renderGames();
 </script></body></html>
+!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEON WARRIOR</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#080b13;color:white;font-family:Arial;overflow:hidden}header{height:55px;background:#101522;display:flex;align-items:center;justify-content:space-between;padding:0 15px}h2{color:#42efff;font-size:17px}#game{display:block;width:100%;height:calc(100dvh - 55px);background:#18212b}#hud{position:fixed;top:65px;left:12px;background:#080d16dd;padding:12px;border:1px solid #42efff;border-radius:10px;font-size:13px}#controls{position:fixed;bottom:20px;left:0;right:0;display:flex;justify-content:space-between;padding:0 20px;pointer-events:none}.pad,.actions{display:grid;gap:7px;pointer-events:auto}.pad{grid-template-columns:48px 48px 48px}.actions{grid-template-columns:65px 65px}button{border:1px solid #40eaff;background:#101d2b;color:white;border-radius:12px;padding:13px;font-weight:bold;touch-action:none}button:active{background:#087f99}.blank{visibility:hidden}#message{position:fixed;top:45%;left:0;width:100%;text-align:center;font-size:22px;color:#65f5ff;text-shadow:0 0 12px cyan;pointer-events:none}
+</style>
+</head>
+<body>
+<header><h2>⚔ NEON WARRIOR</h2><span id="mode">MODE: CITY</span></header>
+<canvas id="game"></canvas>
+<div id="hud">❤️ HP: <span id="hp">100</span><br>⚔ SCORE: <span id="score">0</span><br>🚗 <span id="vehicle">JALAN KAKI</span><br><span id="mission">MISI: KALAHKAN MONSTER</span></div>
+<div id="message">CITY OF CHAOS</div>
+<div id="controls"><div class="pad"><button class="blank"></button><button data-key="up">▲</button><button class="blank"></button><button data-key="left">◀</button><button data-key="down">▼</button><button data-key="right">▶</button></div><div class="actions"><button id="attack">⚔ SERANG</button><button id="car">🚗 MOBIL</button></div></div>
+<script>
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');let W,H;
+function resize(){const d=devicePixelRatio||1;canvas.width=innerWidth*d;canvas.height=(innerHeight-55)*d;canvas.style.width=innerWidth+'px';canvas.style.height=(innerHeight-55)+'px';ctx.setTransform(d,0,0,d,0,0);W=innerWidth;H=innerHeight-55}addEventListener('resize',resize);resize();
+let player={x:0,y:0,hp:100,score:0,car:false},keys={},monsters=[],buildings=[],lastAttack=0,gameOver=false;
+for(let i=0;i<18;i++)buildings.push({x:(Math.random()-.5)*1800,y:(Math.random()-.5)*1800,w:70+Math.random()*90,h:70+Math.random()*90,color:['#263348','#303044','#263d45'][i%3]});
+for(let i=0;i<8;i++)monsters.push({x:(Math.random()-.5)*800,y:(Math.random()-.5)*800,hp:3});
+function draw(){ctx.fillStyle='#17252c';ctx.fillRect(0,0,W,H);ctx.save();ctx.translate(W/2-player.x,H/2-player.y);ctx.fillStyle='#303741';ctx.fillRect(-1000,-65,2000,130);ctx.fillRect(-65,-1000,130,2000);ctx.strokeStyle='#d5c56a';ctx.setLineDash([30,25]);ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(-1000,0);ctx.lineTo(1000,0);ctx.moveTo(0,-1000);ctx.lineTo(0,1000);ctx.stroke();ctx.setLineDash([]);
+for(const b of buildings){ctx.fillStyle='#090d14';ctx.fillRect(b.x+9,b.y+10,b.w,b.h);ctx.fillStyle=b.color;ctx.fillRect(b.x,b.y,b.w,b.h);ctx.strokeStyle='#53647b';ctx.strokeRect(b.x,b.y,b.w,b.h);ctx.fillStyle='#54c8dc';for(let x=b.x+10;x<b.x+b.w-5;x+=22)for(let y=b.y+10;y<b.y+b.h-5;y+=22)ctx.fillRect(x,y,7,7)}
+monsters.forEach(m=>{if(m.hp<=0)return;ctx.fillStyle='#9b263f';ctx.beginPath();ctx.arc(m.x,m.y,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#ff5269';ctx.fillRect(m.x-15,m.y-27,30*m.hp/3,4);ctx.font='24px Arial';ctx.fillText('👹',m.x-12,m.y+6)});
+if(player.car){ctx.fillStyle='#04b9dc';ctx.fillRect(player.x-20,player.y-12,40,25);ctx.fillStyle='#9af8ff';ctx.fillRect(player.x-10,player.y-9,20,10)}else{ctx.font='26px Arial';ctx.fillText('🛡️',player.x-13,player.y+7)}ctx.restore()}
+function move(){if(gameOver)return;let speed=player.car?6:3;if(keys.up)player.y-=speed;if(keys.down)player.y+=speed;if(keys.left)player.x-=speed;if(keys.right)player.x+=speed;monsters.forEach(m=>{if(m.hp<=0)return;let dx=player.x-m.x,dy=player.y-m.y,d=Math.hypot(dx,dy);if(d>28&&d<350){m.x+=dx/d*.8;m.y+=dy/d*.8}if(d<30&&Date.now()%30===0){player.hp=Math.max(0,player.hp-1);document.getElementById('hp').textContent=player.hp;if(player.hp===0){gameOver=true;document.getElementById('message').textContent='GAME OVER'}}});draw();requestAnimationFrame(move)}
+function attack(){if(gameOver||Date.now()-lastAttack<450)return;lastAttack=Date.now();monsters.forEach(m=>{if(m.hp>0&&Math.hypot(player.x-m.x,player.y-m.y)<100){m.hp--;if(m.hp<=0){player.score+=100;document.getElementById('score').textContent=player.score}}})}
+document.getElementById('attack').onclick=attack;document.getElementById('car').onclick=()=>{player.car=!player.car;document.getElementById('vehicle').textContent=player.car?'MENGENDARAI MOBIL':'JALAN KAKI';document.getElementById('mode').textContent=player.car?'MODE: DRIVE':'MODE: CITY'};
+const keyMap={w:'up',ArrowUp:'up',s:'down',ArrowDown:'down',a:'left',ArrowLeft:'left',d:'right',ArrowRight:'right'};addEventListener('keydown',e=>{if(keyMap[e.key]){keys[keyMap[e.key]]=true;e.preventDefault()}if(e.key===' '){attack();e.preventDefault()}});addEventListener('keyup',e=>{if(keyMap[e.key])keys[keyMap[e.key]]=false});
+document.querySelectorAll('[data-key]').forEach(b=>{const k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});move();
+</script>
+</body>
+</html>
