@@ -190,3 +190,131 @@ renderGames();updateOwned();
 </script>
 </body>
 </html>
+
+ if(id==='2048'){
+  let board=Array(16).fill(0),score=0;
+  function spawn(){
+   let empty=board.map((v,i)=>v===0?i:-1).filter(i=>i>=0);
+   if(empty.length)board[empty[Math.floor(Math.random()*empty.length)]]=Math.random()<.9?2:4;
+  }
+  a.innerHTML='<h3>2048 Puzzle</h3><p>Gabungkan angka yang sama!</p><div id="b2048" style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;max-width:300px;margin:auto"></div><p id="s2048">Skor: 0</p><div class="pad"><button class="btn secondary" data-2048="up">⬆️</button><button class="btn secondary" data-2048="left">⬅️</button><button class="btn secondary" data-2048="down">⬇️</button><button class="btn secondary" data-2048="right">➡️</button></div>';
+  function draw(){
+   $('b2048').innerHTML=board.map(v=>`<div style="height:60px;display:grid;place-items:center;background:#293b58;border-radius:8px;font-size:21px;font-weight:bold">${v||''}</div>`).join('');
+   $('s2048').textContent='Skor: '+score;
+  }
+  function move(dir){
+   for(let n=0;n<4;n++){
+    let ids=Array.from({length:4},(_,i)=>dir==='left'?n*4+i:dir==='right'?n*4+3-i:dir==='up'?i*4+n:(3-i)*4+n);
+    let vals=ids.map(i=>board[i]).filter(Boolean),out=[];
+    for(let i=0;i<vals.length;i++){
+     if(vals[i]===vals[i+1]){out.push(vals[i]*2);score+=vals[i]*2;i++}
+     else out.push(vals[i]);
+    }
+    while(out.length<4)out.push(0);
+    ids.forEach((id,i)=>board[id]=out[i]);
+   }
+   spawn();draw();
+  }
+  spawn();spawn();draw();
+  a.querySelectorAll('[data-2048]').forEach(b=>b.onclick=()=>move(b.dataset['2048']));
+  window.onkeydown=e=>{
+   let d={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right'}[e.key];
+   if(d){move(d);e.preventDefault()}
+  };
+ }
+
+ if(id==='archery'){
+  let score=0;
+  a.innerHTML='<h3>🏹 Archery Master</h3><p>Tekan tombol saat target bergerak!</p><canvas id="archcv" width="300" height="220"></canvas><p id="archscore">Skor: 0</p><button class="btn" id="shoot">TEMBAK!</button>';
+  const c=$('archcv'),ctx=c.getContext('2d');
+  let x=30,dir=3,target=150;
+  function draw(){
+   ctx.clearRect(0,0,300,220);
+   ctx.fillStyle='#52e0d0';ctx.fillRect(x,20,8,180);
+   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(target,110,22,0,Math.PI*2);ctx.fill();
+   ctx.fillStyle='#ef5350';ctx.beginPath();ctx.arc(target,110,10,0,Math.PI*2);ctx.fill();
+  }
+  gameTimer=setInterval(()=>{target+=dir;if(target>270||target<30)dir*=-1;draw()},30);
+  $('shoot').onclick=()=>{
+   let diff=Math.abs(x+4-target);
+   if(diff<23)score+=diff<8?10:5;
+   else score=Math.max(0,score-1);
+   $('archscore').textContent='Skor: '+score;
+  };
+  c.onclick=e=>{
+   let r=c.getBoundingClientRect();
+   x=(e.clientX-r.left)/r.width*300;
+  };
+  draw();
+ }
+
+ if(id==='zombie'){
+  let score=0,hp=5;
+  a.innerHTML='<h3>🧟 Zombie Shooter</h3><p>Ketuk zombie untuk menembaknya!</p><div id="zomb" style="font-size:75px;min-height:120px;display:grid;place-items:center">🧟</div><p id="zscore">Skor: 0 • Nyawa: 5</p><button class="btn" id="fire">TEMBAK 🔫</button>';
+  function spawn(){
+   $('zomb').textContent='🧟';
+  }
+  $('fire').onclick=()=>{
+   if(hp<=0)return;
+   score++;
+   $('zomb').textContent='💥';
+   $('zscore').textContent='Skor: '+score+' • Nyawa: '+hp;
+   setTimeout(()=>{if($('zomb'))spawn()},250);
+  };
+  gameTimer=setInterval(()=>{
+   if(hp<=0)return;
+   hp--;
+   $('zscore').textContent='Skor: '+score+' • Nyawa: '+hp;
+   if(hp<=0)$('zomb').textContent='GAME OVER';
+  },5000);
+ }
+
+ if(id==='pong'){
+  a.innerHTML='<h3>🏓 Ping Pong</h3><p>Gerakkan pemukul dengan tombol kiri dan kanan.</p><canvas id="pongcv" width="300" height="220"></canvas><p id="pongscore">Skor: 0</p><div class="pad"><button class="btn secondary" id="pl">⬅️</button><button class="btn secondary" id="pr">➡️</button></div>';
+  const c=$('pongcv'),ctx=c.getContext('2d');
+  let px=120,bx=150,by=100,dx=3,dy=3,score=0;
+  $('pl').onclick=()=>px=Math.max(0,px-20);
+  $('pr').onclick=()=>px=Math.min(240,px+20);
+  c.onpointermove=e=>{
+   let r=c.getBoundingClientRect();
+   px=Math.max(0,Math.min(240,(e.clientX-r.left)/r.width*300-30));
+  };
+  gameTimer=setInterval(()=>{
+   bx+=dx;by+=dy;
+   if(bx<7||bx>293)dx*=-1;
+   if(by<7)dy*=-1;
+   if(by>190&&bx>px&&bx<px+60){dy=-Math.abs(dy);score++}
+   if(by>220){bx=150;by=100;dy=-3;score=Math.max(0,score-1)}
+   ctx.clearRect(0,0,300,220);
+   ctx.fillStyle='#52e0d0';ctx.fillRect(px,200,60,9);
+   ctx.fillStyle='#ffd166';ctx.beginPath();ctx.arc(bx,by,7,0,Math.PI*2);ctx.fill();
+   $('pongscore').textContent='Skor: '+score;
+  },25);
+ }
+
+ if(id==='racing'){
+  a.innerHTML='<h3>🏎️ Car Racing</h3><p>Hindari mobil merah!</p><canvas id="racecv" width="300" height="320"></canvas><p id="racescore">Skor: 0</p><div class="pad"><button class="btn secondary" id="rl">⬅️</button><button class="btn secondary" id="rr">➡️</button></div>';
+  const c=$('racecv'),ctx=c.getContext('2d');
+  let car=130,enemy=-50,ex=70,score=0,alive=true;
+  function left(){car=Math.max(15,car-25)}
+  function right(){car=Math.min(245,car+25)}
+  $('rl').onclick=left;$('rr').onclick=right;
+  window.onkeydown=e=>{
+   if(e.key==='ArrowLeft')left();
+   if(e.key==='ArrowRight')right();
+  };
+  gameTimer=setInterval(()=>{
+   if(!alive)return;
+   enemy+=5;
+   if(enemy>350){enemy=-50;ex=15+Math.random()*220;score++}
+   if(enemy>250&&enemy<310&&Math.abs(car-ex)<35){
+    alive=false;$('racescore').textContent='GAME OVER • Skor: '+score;return;
+   }
+   ctx.fillStyle='#374151';ctx.fillRect(0,0,300,320);
+   ctx.fillStyle='#fff';ctx.fillRect(145,0,5,320);
+   ctx.fillStyle='#52e0d0';ctx.fillRect(car,260,35,45);
+   ctx.fillStyle='#ef5350';ctx.fillRect(ex,enemy,35,45);
+   $('racescore').textContent='Skor: '+score;
+  },40);
+ }
+
